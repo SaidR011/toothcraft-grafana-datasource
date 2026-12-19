@@ -1,7 +1,7 @@
 import { test, expect } from '@grafana/plugin-e2e';
 import { SAMPLE_STATS } from '../src/testdata';
 
-const STATS_REQUEST = '**/stats*';
+const STATS_REQUEST = /\/stats\?/;
 
 test('query editor shows the three options', async ({ panelEditPage, readProvisionedDataSource }) => {
   const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
@@ -17,7 +17,8 @@ test('per-tooth summary is shown as a table', async ({ panelEditPage, readProvis
   const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
   await panelEditPage.datasource.set(ds.name);
   await panelEditPage.setVisualization('Table');
-  await panelEditPage.getQueryEditorRow('A').getByText('Per-tooth summary').click();
+  // Grafana's radio buttons are clicked through their (invisible) input.
+  await panelEditPage.getQueryEditorRow('A').getByRole('radio', { name: 'Per-tooth summary' }).check();
   await expect(panelEditPage.panel.fieldNames).toContainText(['Tooth', 'Students', 'Tutorials opened']);
   await expect(panelEditPage.panel.data).toContainText(['Maxillary central incisor']);
 });

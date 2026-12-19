@@ -3,7 +3,9 @@ import { DEFAULT_API_URL } from '../src/types';
 import { SAMPLE_STATS } from '../src/testdata';
 
 // Requests from the plugin go through Grafana's data proxy to ".../stats?from=...".
-const STATS_REQUEST = '**/stats*';
+// page.route() takes a pattern; saveAndTest({ path }) looks for this text in the URL.
+const STATS_REQUEST = /\/stats\?/;
+const STATS_PATH = '/stats?';
 
 test('config page shows the API URL and the developer credit', async ({
   createDataSourceConfigPage,
@@ -24,7 +26,7 @@ test('"Save & test" succeeds when the API answers', async ({
   const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
   const configPage = await createDataSourceConfigPage({ type: ds.type });
   await page.route(STATS_REQUEST, (route) => route.fulfill({ status: 200, json: SAMPLE_STATS }));
-  await expect(configPage.saveAndTest({ path: STATS_REQUEST })).toBeOK();
+  await expect(configPage.saveAndTest({ path: STATS_PATH })).toBeOK();
   await expect(configPage).toHaveAlert('success', { hasText: 'Connected to the Toothcraft API' });
 });
 
@@ -36,6 +38,6 @@ test('"Save & test" explains when the API cannot be reached', async ({
   const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
   const configPage = await createDataSourceConfigPage({ type: ds.type });
   await page.route(STATS_REQUEST, (route) => route.fulfill({ status: 502, json: { message: 'Bad Gateway' } }));
-  await expect(configPage.saveAndTest({ path: STATS_REQUEST })).not.toBeOK();
+  await expect(configPage.saveAndTest({ path: STATS_PATH })).not.toBeOK();
   await expect(configPage).toHaveAlert('error', { hasText: 'Could not reach the Toothcraft API' });
 });

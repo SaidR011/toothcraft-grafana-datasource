@@ -7,7 +7,7 @@
   "description": "Toothcraft tutorial statistics. Developed by Said Rustamov.",
   "editable": true,
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "refresh": "",
   "time": {
     "from": "now-30d",
@@ -33,7 +33,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
+        "w": 8,
         "x": 0,
         "y": 0
       },
@@ -90,8 +90,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 6,
+        "w": 8,
+        "x": 8,
         "y": 0
       },
       "targets": [
@@ -147,8 +147,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 0
       },
       "targets": [
@@ -197,16 +197,17 @@
     {
       "id": 4,
       "type": "saidrustamov-toothcraftanalytics-panel",
-      "title": "Toothcraft Analytics panel",
+      "title": "Where students get stuck",
+      "description": "Problem steps are highlighted when their quit rate or time is much higher than the tooth's average. Developed by Said Rustamov.",
       "datasource": {
         "type": "saidrustamov-toothcraft-datasource",
         "uid": "toothcraft"
       },
       "gridPos": {
-        "h": 5,
-        "w": 6,
-        "x": 18,
-        "y": 0
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 5
       },
       "targets": [
         {
@@ -215,14 +216,18 @@
             "type": "saidrustamov-toothcraft-datasource",
             "uid": "toothcraft"
           },
-          "queryType": "teeth",
+          "queryType": "funnel",
           "tooth": "",
           "demo": "include"
         }
       ],
       "options": {
-        "text": "Live data",
-        "showSeriesCount": false
+        "tooth": "",
+        "threshold": 1.5,
+        "highlightColor": "orange",
+        "showAi": true,
+        "lmStudioUrl": "http://localhost:1234",
+        "lmStudioModel": ""
       }
     },
     {
@@ -237,7 +242,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 22
       },
       "targets": [
         {
@@ -287,7 +292,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 14
+        "y": 31
       },
       "targets": [
         {
@@ -338,7 +343,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 14
+        "y": 31
       },
       "targets": [
         {
@@ -404,7 +409,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 40
       },
       "targets": [
         {
@@ -452,7 +457,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 47
       },
       "targets": [
         {
