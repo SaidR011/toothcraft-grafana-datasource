@@ -12,3 +12,6 @@ datasources:
     jsonData:
       apiUrl: 'https://toothcraftx.vercel.app/api/stats'
       liveUpdates: true
+    # The stats token comes from TOOTHCRAFT_STATS_TOKEN in the git-ignored .env file (see README).
+    secureJsonData:
+      statsToken: $TOOTHCRAFT_STATS_TOKEN

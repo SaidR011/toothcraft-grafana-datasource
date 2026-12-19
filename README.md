@@ -56,6 +56,27 @@ first, or set `PANEL_PLUGIN_DIR` to its `dist` folder. Without it, everything el
 
 Stop Grafana with `docker compose down`. After changing `src/plugin.json`, restart Grafana.
 
+## The stats token
+
+The Toothcraft stats API is not public: it only answers Grafana when Grafana sends a secret
+token, and the signed-in admin on the website. The token is the same value in two places:
+
+- on the website: the Vercel environment variable `STATS_TOKEN`;
+- in Grafana: the data source's **Stats token** field. Grafana keeps it encrypted and adds it
+  to each request on the server (`Authorization: Bearer …`, see the `stats` route in
+  `src/plugin.json`), so it never reaches the browser.
+
+With docker compose, put it in the git-ignored `.env` file next to `docker-compose.yaml`:
+
+```bash
+TOOTHCRAFT_STATS_TOKEN=<the token>
+```
+
+Grafana reads it at start-up (`provisioning/datasources/datasources.yml`). Never commit the
+token. If it is missing or wrong, panels and **Save & test** say that the API needs the stats
+token. Note: if the data source was changed in Grafana after start-up, Grafana keeps that
+version; delete the data source and restart Grafana to load the file again.
+
 ## Live updates
 
 ```text

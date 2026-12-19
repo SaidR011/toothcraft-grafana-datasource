@@ -34,6 +34,15 @@ export interface ToothcraftOptions extends DataSourceJsonData {
   liveUpdates?: boolean;
 }
 
+/**
+ * Secret settings: Grafana keeps them encrypted on its server and never sends them to the browser.
+ * The data proxy adds the token to each /api/stats request (see the "stats" route in plugin.json).
+ */
+export interface ToothcraftSecureData {
+  /** The same value as STATS_TOKEN in the Toothcraft website's Vercel settings. */
+  statsToken?: string;
+}
+
 /* ---- Shape of the JSON that /api/stats returns ---- */
 
 export interface EventsRow {

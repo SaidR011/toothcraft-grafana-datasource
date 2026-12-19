@@ -10,6 +10,9 @@ services:
       - ${PANEL_PLUGIN_DIR:-../saidrustamov-toothcraftanalytics-panel/dist}:/var/lib/grafana/plugins/saidrustamov-toothcraftanalytics-panel
     environment:
       GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: saidrustamov-toothcraft-datasource,saidrustamov-toothcraftanalytics-panel
+      # the Toothcraft API's stats token, from the git-ignored .env file (provisioning puts it in the
+      # data source's secure settings)
+      TOOTHCRAFT_STATS_TOKEN: ${TOOTHCRAFT_STATS_TOKEN:-}
 
   # Live updates: listens for new Toothcraft events in the database and pushes them to
   # Grafana Live, so dashboards update by themselves. Put DATABASE_URL in a file named .env

@@ -119,9 +119,7 @@ export function parseStats(data: unknown): StatsResponse {
     try {
       body = JSON.parse(body);
     } catch {
-      throw new ToothcraftError(
-        'The Toothcraft API did not return JSON. Check that the API URL points to /api/stats.'
-      );
+      throw new ToothcraftError('The Toothcraft API did not return JSON. Check that the API URL points to /api/stats.');
     }
   }
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -288,6 +286,9 @@ interface FetchErrorLike {
 }
 
 function apiErrorText(data: unknown): string | undefined {
+  if (typeof data === 'string') {
+    return data.trim() || undefined;
+  }
   if (data && typeof data === 'object') {
     const d = data as Record<string, unknown>;
     if (typeof d.error === 'string') {
@@ -304,6 +305,9 @@ function apiErrorText(data: unknown): string | undefined {
  * Turns anything thrown while calling the API into one clear sentence for
  * the user. `apiUrl` is the address from the configuration page.
  */
+const TOKEN_MESSAGE =
+  'The Toothcraft API needs the stats token, or the token is wrong. Put it in "Stats token" on this data source\'s configuration page (it is STATS_TOKEN in the website\'s Vercel settings).';
+
 export function describeError(err: unknown, apiUrl: string): string {
   if (err instanceof ToothcraftError) {
     return err.message;
@@ -312,13 +316,21 @@ export function describeError(err: unknown, apiUrl: string): string {
   const status = typeof e.status === 'number' ? e.status : undefined;
   const detail = apiErrorText(e.data);
 
+  // A 401 from the API means the token is missing or wrong. Grafana's data proxy hands it on as
+  // 400 "Authentication to data source failed" (so that Grafana itself does not sign the user out).
+  if (
+    status === 401 ||
+    (status === 400 && /authentication to data source failed/i.test(JSON.stringify(e.data ?? '')))
+  ) {
+    return TOKEN_MESSAGE;
+  }
   if (status === 400) {
     return `The Toothcraft API rejected the request${detail ? `: ${detail}` : '.'}`;
   }
   if (status === 404) {
     return `Nothing was found at ${apiUrl} (404). Check the API URL in the data source settings.`;
   }
-  if (status === 401 || status === 403) {
+  if (status === 403) {
     return `The Toothcraft API refused access (${status}).`;
   }
   // Grafana's data proxy answers 502/503/504 when it can't reach the API, and

@@ -16,6 +16,8 @@ test('config page shows the API URL and the developer credit', async ({
   await createDataSourceConfigPage({ type: ds.type });
   await expect(page.getByRole('textbox', { name: /API URL/ })).toHaveValue(DEFAULT_API_URL);
   await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
+  // the secret token field: a saved token is never shown again
+  await expect(page.getByText('Stats token', { exact: true })).toBeVisible();
 });
 
 test('"Save & test" succeeds when the API answers', async ({

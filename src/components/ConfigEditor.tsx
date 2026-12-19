@@ -1,10 +1,10 @@
 import React, { ChangeEvent, useEffect } from 'react';
 import { DataSourcePluginOptionsEditorProps } from '@grafana/data';
-import { Box, Field, Input, Stack, Switch, Text } from '@grafana/ui';
-import { DEFAULT_API_URL, ToothcraftOptions } from '../types';
+import { Box, Field, Input, SecretInput, Stack, Switch, Text } from '@grafana/ui';
+import { DEFAULT_API_URL, ToothcraftOptions, ToothcraftSecureData } from '../types';
 import { isValidApiUrl } from '../convert';
 
-interface Props extends DataSourcePluginOptionsEditorProps<ToothcraftOptions> {}
+interface Props extends DataSourcePluginOptionsEditorProps<ToothcraftOptions, ToothcraftSecureData> {}
 
 export function ConfigEditor(props: Props) {
   const { onOptionsChange, options } = props;
@@ -21,6 +21,21 @@ export function ConfigEditor(props: Props) {
 
   const onApiUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
     onOptionsChange({ ...options, jsonData: { ...jsonData, apiUrl: event.target.value.trim() } });
+  };
+
+  // The token is write-only here: after saving, Grafana only says it is set ("configured").
+  const onTokenChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onOptionsChange({
+      ...options,
+      secureJsonData: { ...options.secureJsonData, statsToken: event.target.value.trim() },
+    });
+  };
+  const onTokenReset = () => {
+    onOptionsChange({
+      ...options,
+      secureJsonFields: { ...options.secureJsonFields, statsToken: false },
+      secureJsonData: { ...options.secureJsonData, statsToken: '' },
+    });
   };
 
   const apiUrl = jsonData.apiUrl ?? DEFAULT_API_URL;
@@ -47,6 +62,21 @@ export function ConfigEditor(props: Props) {
           onChange={onApiUrlChange}
           placeholder={DEFAULT_API_URL}
           width={60}
+        />
+      </Field>
+
+      <Field
+        label="Stats token"
+        description="The Toothcraft API only answers with this secret token: the same value as STATS_TOKEN in the website's Vercel settings. Kept encrypted by Grafana and never shown again."
+      >
+        <SecretInput
+          id="config-editor-stats-token"
+          isConfigured={Boolean(options.secureJsonFields?.statsToken)}
+          value={options.secureJsonData?.statsToken ?? ''}
+          placeholder="Paste the stats token"
+          width={60}
+          onChange={onTokenChange}
+          onReset={onTokenReset}
         />
       </Field>
 

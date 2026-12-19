@@ -29,7 +29,13 @@
   "routes": [
     {
       "path": "stats",
-      "url": "{{ .JsonData.apiUrl }}"
+      "url": "{{ .JsonData.apiUrl }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.statsToken }}"
+        }
+      ]
     }
   ]
 }

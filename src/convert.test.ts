@@ -82,7 +82,7 @@ describe('parseStats', () => {
     expect(() => parseStats(broken)).toThrow('"students" in teeth item 1 should be a number');
   });
 
-  it('passes on the API\'s own error message', () => {
+  it("passes on the API's own error message", () => {
     expect(() => parseStats({ error: 'demo must be include, exclude or only' })).toThrow(
       'The Toothcraft API reported an error: demo must be include, exclude or only'
     );
@@ -133,6 +133,28 @@ describe('toothLabel', () => {
 });
 
 describe('describeError', () => {
+  it('says where the stats token goes when the API answers 401', () => {
+    expect(describeError({ status: 401, data: { error: 'Sign in' } }, API)).toMatch(
+      /needs the stats token.*"Stats token"/
+    );
+  });
+
+  it("recognises the 401 when Grafana's data proxy passes it on as 400", () => {
+    expect(describeError({ status: 400, data: 'Authentication to data source failed' }, API)).toMatch(
+      /needs the stats token/
+    );
+    // what Grafana's request helper makes of the proxy's plain-text answer
+    expect(
+      describeError(
+        { status: 400, data: { error: 'Bad Request', message: 'Authentication to data source failed' } },
+        API
+      )
+    ).toMatch(/needs the stats token/);
+    expect(describeError({ status: 400, data: { error: 'bad tooth' } }, API)).toBe(
+      'The Toothcraft API rejected the request: bad tooth'
+    );
+  });
+
   it('keeps our own messages', () => {
     expect(describeError(new ToothcraftError('Bad data.'), API)).toBe('Bad data.');
   });
