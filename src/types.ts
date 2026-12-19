@@ -30,6 +30,8 @@ export const DEFAULT_QUERY: Partial<ToothcraftQuery> = {
 /** Settings saved on the data source's configuration page. */
 export interface ToothcraftOptions extends DataSourceJsonData {
   apiUrl?: string;
+  /** Update panels by themselves when new events arrive (Grafana Live). Missing = on. */
+  liveUpdates?: boolean;
 }
 
 /* ---- Shape of the JSON that /api/stats returns ---- */

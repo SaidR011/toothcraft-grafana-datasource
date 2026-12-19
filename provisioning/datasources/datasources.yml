@@ -11,3 +11,4 @@ datasources:
     editable: true
     jsonData:
       apiUrl: 'https://toothcraftx.vercel.app/api/stats'
+      liveUpdates: true

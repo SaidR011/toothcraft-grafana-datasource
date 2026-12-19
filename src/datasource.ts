@@ -1,6 +1,12 @@
-import { getBackendSrv, getTemplateSrv } from '@grafana/runtime';
+import { getBackendSrv, getGrafanaLiveSrv, getTemplateSrv } from '@grafana/runtime';
 import {
   CoreApp,
+  isLiveChannelMessageEvent,
+  LiveChannelAddress,
+  LiveChannelScope,
+  LoadingState,
+  rangeUtil,
+  TimeRange,
   DataQueryError,
   DataQueryRequest,
   DataQueryResponse,
@@ -10,10 +16,19 @@ import {
   ScopedVars,
   TestDataSourceResponse,
 } from '@grafana/data';
-import { lastValueFrom } from 'rxjs';
+import { auditTime, defer, filter, from, lastValueFrom, map, merge, Observable, switchMap } from 'rxjs';
 
 import { DEFAULT_API_URL, DEFAULT_QUERY, StatsResponse, ToothcraftOptions, ToothcraftQuery } from './types';
 import { buildSearchParams, describeError, isValidApiUrl, parseStats, toFrame } from './convert';
+
+/**
+ * The Grafana Live channel the live bridge (live/bridge.mjs) pushes new events to:
+ * stream/toothcraft/events. A message there means "new events were saved: read the numbers again".
+ */
+export const LIVE_EVENTS: LiveChannelAddress = { scope: LiveChannelScope.Stream, stream: 'toothcraft', path: 'events' };
+
+/** Wait at least this long between two re-reads, however many events arrive. */
+export const LIVE_MIN_GAP_MS = 1500;
 
 /** Teeth to offer in the query editor if the API can't be asked for them. */
 export const KNOWN_TEETH = [
@@ -28,12 +43,15 @@ export class DataSource extends DataSourceApi<ToothcraftQuery, ToothcraftOptions
   proxyUrl: string;
   /** The API address typed on the configuration page (used in messages). */
   apiUrl: string;
+  /** Live updates on (the default) or off, from the configuration page. */
+  live: boolean;
   private teethPromise?: Promise<string[]>;
 
   constructor(instanceSettings: DataSourceInstanceSettings<ToothcraftOptions>) {
     super(instanceSettings);
     this.proxyUrl = instanceSettings.url ?? '';
     this.apiUrl = instanceSettings.jsonData.apiUrl || DEFAULT_API_URL;
+    this.live = instanceSettings.jsonData.liveUpdates !== false;
   }
 
   getDefaultQuery(_: CoreApp): Partial<ToothcraftQuery> {
@@ -68,9 +86,35 @@ export class DataSource extends DataSourceApi<ToothcraftQuery, ToothcraftOptions
     return parseStats(response.data);
   }
 
-  async query(options: DataQueryRequest<ToothcraftQuery>): Promise<DataQueryResponse> {
-    const from = options.range.from.valueOf();
-    const to = options.range.to.valueOf();
+  /**
+   * Answers the panels. When live updates are on and the time range ends at "now", it keeps
+   * listening on Grafana Live: each time the live bridge reports new events, it reads the
+   * numbers again (with "now" moved on) and sends the panel the new data.
+   */
+  query(options: DataQueryRequest<ToothcraftQuery>): Observable<DataQueryResponse> {
+    const first = defer(() => from(this.runQueries(options, options.range)));
+    if (!this.live || !endsNow(options.range)) {
+      return first;
+    }
+    const updates = getGrafanaLiveSrv()
+      .getStream(LIVE_EVENTS)
+      .pipe(
+        filter((event) => isLiveChannelMessageEvent(event)),
+        // many events at once (a class starting) -> one re-read every 1.5 s at most
+        auditTime(LIVE_MIN_GAP_MS),
+        switchMap(() =>
+          from(this.runQueries(options, rangeUtil.convertRawToRange(options.range.raw, options.timezone)))
+        )
+      );
+    return merge(first, updates).pipe(
+      map((response) => ({ ...response, key: `toothcraft-${options.requestId}`, state: LoadingState.Streaming }))
+    );
+  }
+
+  /** Reads /api/stats once for every query of the request. */
+  async runQueries(options: DataQueryRequest<ToothcraftQuery>, range: TimeRange): Promise<DataQueryResponse> {
+    const from = range.from.valueOf();
+    const to = range.to.valueOf();
     const data: DataFrame[] = [];
     const errors: DataQueryError[] = [];
 
@@ -129,4 +173,10 @@ export class DataSource extends DataSourceApi<ToothcraftQuery, ToothcraftOptions
       };
     }
   }
+}
+
+/** True when the dashboard's time range ends at "now" (e.g. "Last 30 days"), so new events belong in it. */
+export function endsNow(range: TimeRange): boolean {
+  const to = range.raw?.to;
+  return typeof to === 'string' && to.trim().startsWith('now');
 }

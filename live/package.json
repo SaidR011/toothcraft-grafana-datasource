@@ -1,0 +1,15 @@
+{
+  "name": "toothcraft-live-bridge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Passes new Toothcraft usage events from Postgres to Grafana Live",
+  "author": "Said Rustamov",
+  "type": "module",
+  "scripts": {
+    "start": "node bridge.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

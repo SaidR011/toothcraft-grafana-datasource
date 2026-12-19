@@ -1,6 +1,6 @@
 import React, { ChangeEvent, useEffect } from 'react';
 import { DataSourcePluginOptionsEditorProps } from '@grafana/data';
-import { Box, Field, Input, Stack, Text } from '@grafana/ui';
+import { Box, Field, Input, Stack, Switch, Text } from '@grafana/ui';
 import { DEFAULT_API_URL, ToothcraftOptions } from '../types';
 import { isValidApiUrl } from '../convert';
 
@@ -47,6 +47,19 @@ export function ConfigEditor(props: Props) {
           onChange={onApiUrlChange}
           placeholder={DEFAULT_API_URL}
           width={60}
+        />
+      </Field>
+
+      <Field
+        label="Live updates"
+        description="Panels update by themselves a few seconds after a student opens or finishes a step (Grafana Live). Needs the live bridge from docker compose; see the README."
+      >
+        <Switch
+          id="config-editor-live"
+          value={jsonData.liveUpdates !== false}
+          onChange={(e) =>
+            onOptionsChange({ ...options, jsonData: { ...jsonData, liveUpdates: e.currentTarget.checked } })
+          }
         />
       </Field>
 

@@ -10,3 +10,17 @@ services:
       - ${PANEL_PLUGIN_DIR:-../saidrustamov-toothcraftanalytics-panel/dist}:/var/lib/grafana/plugins/saidrustamov-toothcraftanalytics-panel
     environment:
       GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: saidrustamov-toothcraft-datasource,saidrustamov-toothcraftanalytics-panel
+
+  # Live updates: listens for new Toothcraft events in the database and pushes them to
+  # Grafana Live, so dashboards update by themselves. Put DATABASE_URL in a file named .env
+  # next to this one (see README); without it everything else works, just not live.
+  live:
+    build: ./live
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GRAFANA_URL: http://grafana:3000
+    depends_on:
+      - grafana
+    restart: unless-stopped
