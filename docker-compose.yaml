@@ -1,0 +1,12 @@
+services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    volumes:
+      # Also load the Toothcraft Analytics panel plugin. By default it is read
+      # from its own folder next to this one; set PANEL_PLUGIN_DIR to the
+      # panel plugin's built "dist" folder if it lives somewhere else.
+      - ${PANEL_PLUGIN_DIR:-../saidrustamov-toothcraftanalytics-panel/dist}:/var/lib/grafana/plugins/saidrustamov-toothcraftanalytics-panel
+    environment:
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: saidrustamov-toothcraft-datasource,saidrustamov-toothcraftanalytics-panel
