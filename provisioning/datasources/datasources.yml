@@ -15,3 +15,20 @@ datasources:
     # The stats token comes from TOOTHCRAFT_STATS_TOKEN in the git-ignored .env file (see README).
     secureJsonData:
       statsToken: $TOOTHCRAFT_STATS_TOKEN
+
+  # Used only by the alert rules (provisioning/alerting). Grafana checks alerts on its server, and
+  # the Toothcraft data source above runs in the browser, so the alerts read the same /api/stats
+  # with the official Infinity plugin, using the same stats token.
+  - name: 'Toothcraft (alerts)'
+    uid: 'toothcraft-alerts'
+    type: 'yesoreyeram-infinity-datasource'
+    access: proxy
+    orgId: 1
+    version: 1
+    editable: true
+    jsonData:
+      auth_method: 'bearerToken'
+      allowedHosts:
+        - 'https://toothcraftx.vercel.app'
+    secureJsonData:
+      bearerToken: $TOOTHCRAFT_STATS_TOKEN

@@ -13,6 +13,16 @@ services:
       # the Toothcraft API's stats token, from the git-ignored .env file (provisioning puts it in the
       # data source's secure settings)
       TOOTHCRAFT_STATS_TOKEN: ${TOOTHCRAFT_STATS_TOKEN:-}
+      # Alerts: Grafana checks alert rules on its server, so it needs a data source with a server
+      # part. The official Infinity plugin reads /api/stats for the alert rules (see README, "Alerts").
+      GF_PLUGINS_PREINSTALL_SYNC: yesoreyeram-infinity-datasource@4.1.9
+      # Alerts by e-mail (optional, see README): the SMTP settings come from the .env file.
+      GF_SMTP_ENABLED: ${GF_SMTP_ENABLED:-false}
+      GF_SMTP_HOST: ${GF_SMTP_HOST:-}
+      GF_SMTP_USER: ${GF_SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${GF_SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${GF_SMTP_FROM_ADDRESS:-}
+      GF_SMTP_FROM_NAME: ${GF_SMTP_FROM_NAME:-Toothcraft Grafana}
 
   # Live updates: listens for new Toothcraft events in the database and pushes them to
   # Grafana Live, so dashboards update by themselves. Put DATABASE_URL in a file named .env
@@ -26,4 +36,11 @@ services:
       GRAFANA_URL: http://grafana:3000
     depends_on:
       - grafana
+    restart: unless-stopped
+
+  # Alerts: receives Grafana's alert notifications and prints them (docker compose logs -f alert-log),
+  # so alerts work on this computer without an e-mail account. See README, "Alerts".
+  alert-log:
+    build: ./live
+    command: ['node', 'alert-log.mjs']
     restart: unless-stopped

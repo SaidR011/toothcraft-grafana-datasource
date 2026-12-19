@@ -1,0 +1,205 @@
+# Toothcraft alerts. Grafana loads this file at start-up (see README, "Alerts").
+#
+#   1. "Students quit a step":  a step's quit rate over the last 30 days is above 25%
+#                               (only steps that at least 5 students started).
+#   2. "Spike in students leaving": at least 5 "leave" events in the last hour, and at least
+#                               3 times as many as in a normal hour of the week before.
+#
+# Change a limit: edit the number below (look for "CHANGE ME"), then `docker compose restart grafana`.
+# Rules loaded from this file can't be edited in Grafana's UI (it says "Provisioned"); edit this file.
+apiVersion: 1
+
+# ---------------------------------------------------------------------------------------------
+# Where notifications go: the "alert-log" service of docker compose, which prints them
+# (`docker compose logs -f alert-log`). No e-mail account needed. To get e-mails instead,
+# see "Toothcraft email" just below and README, "Alerts by e-mail".
+# ---------------------------------------------------------------------------------------------
+contactPoints:
+  - orgId: 1
+    name: Toothcraft local log
+    receivers:
+      - uid: toothcraft-local-log
+        type: webhook
+        settings:
+          url: http://alert-log:8080/alerts
+          httpMethod: POST
+        disableResolveMessage: false
+  # Alerts by e-mail (later; see README, "Alerts by e-mail"): put the SMTP settings in .env,
+  # remove the "#" in front of the 8 lines below, put your address in "addresses", and change
+  # "receiver: Toothcraft local log" (under policies) to "receiver: Toothcraft email".
+  # - orgId: 1
+  #   name: Toothcraft email
+  #   receivers:
+  #     - uid: toothcraft-email
+  #       type: email
+  #       settings:
+  #         addresses: you@example.com
+  #         singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: Toothcraft local log
+    group_by: ['alertname', 'tooth']
+    group_wait: 10s
+    group_interval: 5m
+    repeat_interval: 4h
+
+# ---------------------------------------------------------------------------------------------
+# The rules. Both read /api/stats through the "Toothcraft (alerts)" data source (Infinity),
+# every 5 minutes. __dashboardUid__ / __panelId__ link each rule to a dashboard panel, so the
+# dashboard can show its state.
+# ---------------------------------------------------------------------------------------------
+groups:
+  - orgId: 1
+    name: Toothcraft
+    folder: Toothcraft
+    interval: 5m
+    rules:
+      - uid: toothcraft-quit-rate
+        title: Students quit a step
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: toothcraft
+          severity: warning
+        annotations:
+          summary: >-
+            {{ $labels.tooth }}, step "{{ $labels.step }}": {{ humanizePercentage $values.A.Value }} of students
+            quit ({{ $values.B.Value }} started it). The limit is 25%.
+          description: The quit rate of this step over the last 30 days is above the limit.
+          __dashboardUid__: toothcraft-overview
+          __panelId__: '4'
+        data:
+          # A: quit rate of every step (one value per tooth + step)
+          - refId: A
+            relativeTimeRange: { from: 2592000, to: 0 } # last 30 days
+            datasourceUid: toothcraft-alerts
+            model:
+              refId: A
+              type: json
+              source: url
+              format: table
+              parser: backend
+              url: https://toothcraftx.vercel.app/api/stats
+              url_options:
+                method: GET
+                params:
+                  - { key: from, value: '${__from:date:iso}' }
+                  - { key: to, value: '${__to:date:iso}' }
+                  - { key: interval, value: day }
+                  - { key: demo, value: include }
+              root_selector: steps
+              columns:
+                - { selector: tooth, text: tooth, type: string }
+                - { selector: step_id, text: step, type: string }
+                - { selector: quit_rate, text: quit_rate, type: number }
+          # B: how many students started each step
+          - refId: B
+            relativeTimeRange: { from: 2592000, to: 0 }
+            datasourceUid: toothcraft-alerts
+            model:
+              refId: B
+              type: json
+              source: url
+              format: table
+              parser: backend
+              url: https://toothcraftx.vercel.app/api/stats
+              url_options:
+                method: GET
+                params:
+                  - { key: from, value: '${__from:date:iso}' }
+                  - { key: to, value: '${__to:date:iso}' }
+                  - { key: interval, value: day }
+                  - { key: demo, value: include }
+              root_selector: steps
+              columns:
+                - { selector: tooth, text: tooth, type: string }
+                - { selector: step_id, text: step, type: string }
+                - { selector: started, text: started, type: number }
+          # C: fire when the quit rate is above 25% (CHANGE ME: 0.25) and at least 5 students started
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: math
+              expression: '$A > 0.25 && $B >= 5'
+
+      - uid: toothcraft-leave-spike
+        title: Spike in students leaving
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          project: toothcraft
+          severity: warning
+        annotations:
+          summary: >-
+            {{ $values.LAST_HOUR.Value }} "leave" events in the last hour; a normal hour last week had about
+            {{ printf "%.1f" $values.D.Value }}.
+          description: Many more students than usual left a tutorial in the last hour.
+          __dashboardUid__: toothcraft-overview
+          __panelId__: '5'
+        data:
+          # A: "leave" events in the last hour
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: toothcraft-alerts
+            model:
+              refId: A
+              type: json
+              source: url
+              format: timeseries
+              parser: backend
+              url: https://toothcraftx.vercel.app/api/stats
+              url_options:
+                method: GET
+                params:
+                  - { key: from, value: '${__from:date:iso}' }
+                  - { key: to, value: '${__to:date:iso}' }
+                  - { key: interval, value: hour }
+                  - { key: demo, value: include }
+              root_selector: events_over_time
+              columns:
+                - { selector: time, text: time, type: timestamp }
+                - { selector: leave, text: leave, type: number }
+          # last hour: add up the buckets
+          - refId: LAST_HOUR
+            datasourceUid: __expr__
+            model: { refId: LAST_HOUR, type: reduce, expression: A, reducer: sum }
+          # B: "leave" events in the 7 days before that (7 × 24 − 1 = 167 hours)
+          - refId: B
+            relativeTimeRange: { from: 604800, to: 3600 }
+            datasourceUid: toothcraft-alerts
+            model:
+              refId: B
+              type: json
+              source: url
+              format: timeseries
+              parser: backend
+              url: https://toothcraftx.vercel.app/api/stats
+              url_options:
+                method: GET
+                params:
+                  - { key: from, value: '${__from:date:iso}' }
+                  - { key: to, value: '${__to:date:iso}' }
+                  - { key: interval, value: day }
+                  - { key: demo, value: include }
+              root_selector: events_over_time
+              columns:
+                - { selector: time, text: time, type: timestamp }
+                - { selector: leave, text: leave, type: number }
+          - refId: WEEK
+            datasourceUid: __expr__
+            model: { refId: WEEK, type: reduce, expression: B, reducer: sum }
+          # D: a normal hour = the week's leaves / 167
+          - refId: D
+            datasourceUid: __expr__
+            model: { refId: D, type: math, expression: '$WEEK / 167' }
+          # C: fire when the last hour had at least 5 leaves (CHANGE ME: 5) and at least
+          #    3 times a normal hour (CHANGE ME: 3)
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: math, expression: '$LAST_HOUR >= 5 && $LAST_HOUR >= 3 * $D' }

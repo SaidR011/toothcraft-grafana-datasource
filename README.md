@@ -20,6 +20,8 @@ the [Toothcraft Analytics panel plugin](https://github.com/SaidR011/toothcraft-g
   isn't the expected JSON.
 - **Live updates**: panels update by themselves a few seconds after a student opens or
   finishes a step, without clicking refresh (see [Live updates](#live-updates)).
+- **Alerts**: Grafana warns when students quit a step too often or suddenly leave in large
+  numbers (see [Alerts](#alerts)).
 
 Requests go through Grafana's data proxy (the `stats` route in `src/plugin.json`), so the
 browser never calls the API directly. The time range, interval, tooth and demo settings
@@ -34,9 +36,11 @@ are sent as the API's `from`, `to`, `interval`, `tooth` and `demo` parameters.
 | `src/components/ConfigEditor.tsx` | The configuration page                                                               |
 | `src/components/QueryEditor.tsx`  | The query editor                                                                     |
 | `live/`                           | The live bridge: passes new events from the database to Grafana Live                 |
+| `live/alert-log.mjs`              | Receives Grafana's alert notifications and prints them                               |
 | `src/*.test.ts(x)`                | Unit tests (Jest)                                                                    |
 | `tests/*.spec.ts`                 | Browser tests (Playwright)                                                           |
 | `provisioning/`                   | The data source and the "Toothcraft Analytics" dashboard that Grafana loads at start |
+| `provisioning/alerting/`          | The alert rules and where their notifications go                                     |
 
 ## Run it
 
@@ -126,6 +130,63 @@ curl -X POST https://toothcraftx.vercel.app/api/track -H 'Content-Type: applicat
 Within a few seconds **Total events** and **Tutorials opened** go up by one. Note that this is
 saved as a real event (not demo data).
 
+## Alerts
+
+Grafana checks two alert rules every 5 minutes and shows them on the dashboard, in the
+**Alert rules** panel (each rule: _Firing_ or _Normal_) and the **Firing now** panel (which tooth and
+step is alerting).
+
+| Rule                          | Fires when                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Students quit a step**      | a step's quit rate over the last 30 days is above **25%** (only steps that at least 5 students started). One alert per tooth + step. |
+| **Spike in students leaving** | the last hour had at least **5** "leave" events, and at least **3×** as many as a normal hour of the week before.                    |
+
+Everything is in one file, `provisioning/alerting/toothcraft-alerts.yaml`, which Grafana loads at
+start-up. To change a limit, edit the number marked `CHANGE ME` and run
+`docker compose restart grafana`. (Rules from this file are shown as "Provisioned" in Grafana and
+can't be changed in the UI; that keeps the file and Grafana the same.)
+
+**Why a second data source?** Grafana checks alerts on its server, even when no one has the
+dashboard open. The Toothcraft data source runs in the browser, so it can't do that. The alert rules
+therefore read the same `/api/stats` through **Toothcraft (alerts)**, made with Grafana's official
+[Infinity](https://grafana.com/grafana/plugins/yesoreyeram-infinity-datasource/) plugin. Docker
+compose installs it by itself, and it uses the same stats token from `.env`. Each check makes 4
+small requests to `/api/stats`, so while Grafana runs the database is used every 5 minutes.
+
+**Where notifications go.** On this computer they go to the small `alert-log` service of docker
+compose, which prints them. No e-mail account is needed:
+
+```bash
+docker compose logs -f alert-log
+```
+
+```text
+2026-12-19 22:19:56 ALERT: Students quit a step - mandibular-second-premolar, step "occlusal": 33.3% of students quit (9 started it). The limit is 25%.
+```
+
+When the problem is gone, it prints `OK again: ...`. To try the path without waiting for a real
+alert: **Alerting → Notification configuration → Toothcraft local log → View → Test → Send test
+notification**. The log then shows `ALERT: TestAlert - Notification test`.
+
+### Alerts by e-mail
+
+1. Put your mail server's settings in the git-ignored `.env` file (never commit them), for
+   example for Gmail with an [app password](https://support.google.com/accounts/answer/185833):
+
+   ```bash
+   GF_SMTP_ENABLED=true
+   GF_SMTP_HOST=smtp.gmail.com:587
+   GF_SMTP_USER=you@gmail.com
+   GF_SMTP_PASSWORD=<the app password>
+   GF_SMTP_FROM_ADDRESS=you@gmail.com
+   ```
+
+2. In `provisioning/alerting/toothcraft-alerts.yaml`, remove the `#` in front of the
+   **Toothcraft email** contact point, put your address in `addresses`, and under `policies` change
+   `receiver: Toothcraft local log` to `receiver: Toothcraft email`.
+3. Run `docker compose up -d`, then send a test e-mail: **Alerting → Notification configuration →
+   Toothcraft email → View → Test**.
+
 ## Tests
 
 ```bash
@@ -134,7 +195,7 @@ npm run typecheck    # TypeScript check
 npm run lint         # code style
 ```
 
-The live bridge has its own tests: `cd live && npm install && npm test`.
+The live bridge and the alert log have their own tests: `cd live && npm install && npm test`.
 
 Browser tests need Grafana running and the Playwright browser installed:
 

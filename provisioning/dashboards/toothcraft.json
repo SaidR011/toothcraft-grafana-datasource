@@ -7,7 +7,7 @@
   "description": "Toothcraft tutorial statistics. Developed by Said Rustamov.",
   "editable": true,
   "schemaVersion": 41,
-  "version": 2,
+  "version": 3,
   "refresh": "",
   "time": {
     "from": "now-30d",
@@ -195,6 +195,68 @@
       }
     },
     {
+      "id": 8,
+      "type": "alertlist",
+      "title": "Alert rules",
+      "description": "The Toothcraft alert rules (provisioning/alerting/toothcraft-alerts.yaml): Firing or Normal. Developed by Said Rustamov.",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 5
+      },
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 20,
+        "dashboardAlerts": true,
+        "alertName": "",
+        "alertInstanceLabelFilter": "",
+        "sortOrder": 3,
+        "showInstances": false,
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": true,
+          "normal": true,
+          "error": true,
+          "recovering": true
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "alertlist",
+      "title": "Firing now",
+      "description": "Only the alerts that are firing now, for example which tooth and step has a quit rate above 25%. Empty when everything is fine.",
+      "gridPos": {
+        "h": 6,
+        "w": 16,
+        "x": 8,
+        "y": 5
+      },
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 20,
+        "dashboardAlerts": true,
+        "alertName": "",
+        "alertInstanceLabelFilter": "",
+        "sortOrder": 3,
+        "showInstances": true,
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": false,
+          "normal": false,
+          "error": true,
+          "recovering": true
+        }
+      }
+    },
+    {
       "id": 4,
       "type": "saidrustamov-toothcraftanalytics-panel",
       "title": "Where students get stuck",
@@ -207,7 +269,7 @@
         "h": 17,
         "w": 24,
         "x": 0,
-        "y": 5
+        "y": 11
       },
       "targets": [
         {
@@ -242,7 +304,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 28
       },
       "targets": [
         {
@@ -292,7 +354,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 31
+        "y": 37
       },
       "targets": [
         {
@@ -343,7 +405,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 31
+        "y": 37
       },
       "targets": [
         {
@@ -398,54 +460,6 @@
       }
     },
     {
-      "id": 8,
-      "type": "table",
-      "title": "Tooth summary",
-      "datasource": {
-        "type": "saidrustamov-toothcraft-datasource",
-        "uid": "toothcraft"
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 40
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "saidrustamov-toothcraft-datasource",
-            "uid": "toothcraft"
-          },
-          "queryType": "teeth",
-          "tooth": "",
-          "demo": "include"
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tooth"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 230
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
       "id": 9,
       "type": "table",
       "title": "Step funnel (all teeth)",
@@ -457,7 +471,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 47
+        "y": 53
       },
       "targets": [
         {
