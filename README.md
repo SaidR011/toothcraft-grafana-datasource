@@ -1,5 +1,10 @@
 # Toothcraft data source for Grafana
 
+> **Main project documentation:** the
+> [Toothcraft Analytics README](https://github.com/SaidR011/toothcraft-grafana-plugin#readme)
+> (what the project is, architecture diagram, install and run, screenshots, security and privacy,
+> research, bonuses). This README covers the data source in detail.
+
 A frontend-only Grafana data source plugin that reads tutorial statistics from the
 Toothcraft stats API and turns them into Grafana data. Developed by Said Rustamov.
 
